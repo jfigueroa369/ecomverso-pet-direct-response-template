@@ -1,15 +1,45 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { manifest } from '../config/manifest';
+const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$/, '');
 ---
 <Layout title={`Pedido recibido · ${manifest.name}`}>
-  <main class="thanks">
+  <main class="thanks" id="thanks-page" data-panel-url={panelUrl}>
     <div class="thanks__card">
       <span class="thanks__icon" aria-hidden="true">✓</span>
       <p class="eyebrow">Pedido recibido</p>
       <h1>Gracias por elegir<br /><em>su nueva rutina.</em></h1>
-      <p>Te contactaremos por WhatsApp o teléfono para confirmar los datos y la entrega. El pago se realiza en efectivo contra entrega cuando aplica.</p>
+      <p id="thanks-status" aria-live="polite">Te contactaremos por WhatsApp o teléfono para confirmar los datos y la entrega. El pago se realiza en efectivo contra entrega cuando aplica.</p>
       <a class="button button--primary" href="/">Volver a la presentación ↗</a>
     </div>
   </main>
+  <script>
+    const page = document.querySelector<HTMLElement>('#thanks-page');
+    const message = document.querySelector<HTMLElement>('#thanks-status');
+    const token = new URLSearchParams(location.search).get('token');
+    const panel = page?.dataset.panelUrl;
+    if (token && panel && message) {
+      const check = async () => {
+        const response = await fetch(`${panel}/api/orders/by-token?token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+        const order = await response.json().catch(() => null);
+        if (!response.ok || !order?.ok) return false;
+        if (order.paymentMethod === 'ONLINE') {
+          if (order.paymentStatus === 'PAID' || order.status === 'PAID') {
+            message.textContent = 'Pago confirmado. El negocio recibió tu pedido y continuará con su proceso de preparación.';
+            return true;
+          }
+          message.textContent = 'Tu pedido está registrado y el pago aún se está confirmando con la pasarela.';
+        }
+        return false;
+      };
+      void check().then((done) => {
+        if (done) return;
+        let attempts = 0;
+        const poll = window.setInterval(() => {
+          attempts += 1;
+          void check().then((paid) => { if (paid || attempts >= 24) window.clearInterval(poll); }).catch(() => {});
+        }, 5000);
+      }).catch(() => {});
+    }
+  </script>
 </Layout>

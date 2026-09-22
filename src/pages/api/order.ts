@@ -27,11 +27,19 @@ export const POST: APIRoute = async ({ request }) => {
       ...(email ? { email } : {}),
     },
     note: String(body.note || '').trim(),
-    paymentMethod: 'cod', source: manifest.slug,
+    paymentMethod: body.paymentMethod === 'online' ? 'online' : 'cod', source: manifest.slug,
     ...(body.tracking && typeof body.tracking === 'object' ? { tracking: body.tracking } : {}),
   };
   const response = await fetch(panelUrl + '/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': token, 'x-ecomverso-core-version': LANDING_CORE_VERSION }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12000) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) return Response.json({ ok: false, error: data?.error || 'El panel rechazó el pedido.' }, { status: 502 });
-  return Response.json({ ok: true, orderNumber: data.orderNumber ?? data.number ?? data.id ?? null, payToken: data.payToken ?? null, paymentMethod: data.paymentMethod ?? 'COD' });
+  return Response.json({
+    ok: true,
+    orderNumber: data.orderNumber ?? data.number ?? data.id ?? null,
+    payToken: data.payToken ?? null,
+    paymentMethod: data.paymentMethod ?? (payload.paymentMethod === 'online' ? 'ONLINE' : 'COD'),
+    payUrl: typeof data.payUrl === 'string' ? data.payUrl : null,
+    total: data.total ?? data.totalCop ?? null,
+    currency: data.currency ?? null,
+  });
 };

@@ -29,6 +29,9 @@ operativo.
 
 El ticker superior y el contador de unidades funcionan con el mismo patrón de
 sesión que Visual IA: no cambian precios ni inventario del panel y sólo presentan
-el estado configurado por el producto. El checkout continúa enviando la
-intención COD al panel; el servidor sigue siendo la autoridad de precio, oferta,
-moneda, cobertura y disponibilidad.
+el estado configurado por el producto. El checkout lee del panel los métodos
+habilitados: COD o pago online; dLocal Go permanece en el panel Ecomverso y
+Wompi en BioAnimals. El navegador no decide precio, oferta, moneda, cobertura,
+disponibilidad ni proveedor de pagos. Meta/TikTok se cargan desde el perfil de
+tracking que el panel resuelva para el slug, nunca desde IDs fijos en la
+plantilla.

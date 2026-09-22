@@ -80,6 +80,7 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
       <div class="checkout__summary" aria-live="polite"><div><span>Producto × <b id="summary-qty">2</b></span><strong id="summary-subtotal">Precio confirmado</strong></div><div><span>Envío</span><strong class="checkout__free">GRATIS</strong></div><div class="checkout__summary-total"><span>Total a pagar</span><strong id="summary-total">Lo confirma el panel</strong></div></div>
       <form id="order-form" novalidate>
         <input type="hidden" name="quantity" value="2" />
+        <label id="payment-method-wrap" hidden>Forma de pago<select name="paymentMethod"><option value="cod">Contraentrega</option><option value="online">Pago online</option></select></label>
         <div class="checkout__section-title">📝 Ingresa tus datos</div>
         <label>Celular / WhatsApp<input name="phone" type="tel" required inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="Ej: 3001234567" /><small>📲 Te contactaremos por aquí para confirmar tu pedido.</small></label>
         <label>Nombre y apellido<input name="fullName" required autocomplete="name" placeholder="Ej: Juana Pérez García" /></label>
@@ -90,13 +91,14 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
         <div class="checkout__field-row"><label>Departamento<select name="department" required><option value="">Selecciona tu departamento</option><option>Antioquia</option><option>Atlántico</option><option>Bogotá D.C.</option><option>Bolívar</option><option>Caldas</option><option>Cundinamarca</option><option>Magdalena</option><option>Meta</option><option>Nariño</option><option>Norte de Santander</option><option>Quindío</option><option>Risaralda</option><option>Santander</option><option>Tolima</option><option>Valle del Cauca</option></select></label><label>Ciudad / Municipio<input name="city" required autocomplete="address-level2" placeholder="Ej: Medellín" /></label></div>
         <label>Barrio<input name="barrio" required placeholder="Ej: El Centro" /></label>
         <label class="optional">Notas para el repartidor (opcional)<input name="note" placeholder="Ej: Casa esquinera azul. Llamar antes de llegar." /></label>
-        <button class="button button--primary button--full" type="submit"><span>SOLICITAR PEDIDO</span><small>💵 Pago en EFECTIVO contra entrega</small></button>
+        <button class="button button--primary button--full" type="submit"><span data-submit-title>SOLICITAR PEDIDO</span><small data-submit-detail>💵 Pago en EFECTIVO contra entrega</small></button>
         <img class="checkout__payment" src={asset('banner-pago', '/checkout-assets/banner-pago.webp')} data-fallback="/checkout-assets/banner-pago.webp" alt="Aceptamos todos los medios de pago a nivel nacional" width="1080" height="477" loading="lazy" />
         <p class="form-status" role="alert"></p>
       </form>
     </div>
   </dialog>
   <script>
+    // @ts-nocheck -- this bundled script bridges dynamic analytics SDK globals.
     // Cloudinary es la primera fuente; el fallback local evita un bloque vacío
     // mientras n8n termina de publicar los assets en la carpeta de la landing.
     document.querySelectorAll<HTMLImageElement>('img[data-fallback]').forEach((image) => image.addEventListener('error', () => {
@@ -112,10 +114,16 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
     const summaryQty = document.querySelector<HTMLElement>('#summary-qty');
     const summaryTotal = document.querySelector<HTMLElement>('#summary-total');
     const summarySubtotal = document.querySelector<HTMLElement>('#summary-subtotal');
+    const paymentMethodWrap = document.querySelector<HTMLElement>('#payment-method-wrap');
+    const paymentMethodSelect = document.querySelector<HTMLSelectElement>('#order-form [name="paymentMethod"]');
+    const submitTitle = document.querySelector<HTMLElement>('[data-submit-title]');
+    const submitDetail = document.querySelector<HTMLElement>('[data-submit-detail]');
     const panelBase = dialog?.dataset.panelUrl || '';
     const productSlug = dialog?.dataset.productSlug || '';
     let livePrices = new Map<number, number>();
     let liveCurrency = 'COP';
+    let onlineEnabled = false;
+    let pendingRequestId = '';
     const formatMoney = (value: number) => {
       try { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: liveCurrency, maximumFractionDigits: 0 }).format(Math.round(value)); }
       catch { return `$${Math.round(value).toLocaleString('es-CO')}`; }
@@ -151,6 +159,9 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
         if (!response.ok) return;
         const data = await response.json();
         liveCurrency = String(data.currency || 'COP').toUpperCase();
+        onlineEnabled = data.acceptOnlinePayment === true;
+        if (paymentMethodWrap) paymentMethodWrap.hidden = !onlineEnabled;
+        if (!onlineEnabled && paymentMethodSelect) paymentMethodSelect.value = 'cod';
         const base = Number(data.price ?? data.priceCop);
         if (Number.isFinite(base) && base > 0) livePrices.set(1, base);
         if (Array.isArray(data.combos)) data.combos.forEach((combo: { qty?: number; priceCop?: number; price?: number }) => {
@@ -166,6 +177,11 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
       } catch { /* el respaldo visual se conserva si el panel no responde */ }
     }
     loadPanelPrice();
+    paymentMethodSelect?.addEventListener('change', () => {
+      const online = paymentMethodSelect.value === 'online' && onlineEnabled;
+      if (submitTitle) submitTitle.textContent = online ? 'CONTINUAR AL PAGO' : 'SOLICITAR PEDIDO';
+      if (submitDetail) submitDetail.textContent = online ? 'Pago seguro en el checkout del negocio' : '💵 Pago en EFECTIVO contra entrega';
+    });
     const counter = document.querySelector<HTMLElement>('#unit-counter'); const counterValue = document.querySelector<HTMLElement>('#unit-counter-value'); const timer = document.querySelector<HTMLElement>('#unit-counter-timer');
     if (counter && counterValue && timer) { const start = Number(counter.dataset.start || 27); const stockKey = `pdr-stock-${location.pathname}`; const deadlineKey = `pdr-deadline-${location.pathname}`; let stock = Number(sessionStorage.getItem(stockKey) || start); let deadline = Number(sessionStorage.getItem(deadlineKey) || 0); if (!deadline || deadline < Date.now()) { deadline = Date.now() + 15 * 60 * 1000; sessionStorage.setItem(deadlineKey, String(deadline)); } const render = () => { counterValue.textContent = `Quedan ${stock} unidades a este precio`; const diff = Math.max(0, Math.floor((deadline - Date.now()) / 1000)); timer.textContent = `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`; }; render(); window.setInterval(render, 1000); window.setInterval(() => { if (stock > 4 && Math.random() > .45) { stock -= 1; sessionStorage.setItem(stockKey, String(stock)); render(); } }, 18000); }
     form?.addEventListener('submit', async (event) => {
@@ -176,7 +192,7 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
       status.textContent = 'Enviando pedido…';
       const data = new FormData(form);
       const payload = {
-        requestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+        requestId: pendingRequestId || (pendingRequestId = globalThis.crypto?.randomUUID?.() || String(Date.now())),
         fullName: String(data.get('fullName') || '').trim(),
         cedula: String(data.get('cedula') || '').trim(),
         phone: String(data.get('phone') || '').trim(),
@@ -188,13 +204,26 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
         note: String(data.get('note') || '').trim(),
         quantity: Number(data.get('quantity') || 1),
         paymentMethod: 'cod', offer: 'standard',
+        tracking: captureTracking(),
       };
+      payload.paymentMethod = paymentMethodSelect?.value === 'online' && onlineEnabled ? 'online' : 'cod';
       const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (submit) submit.disabled = true;
       try {
         const response = await fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo crear el pedido');
+        if (result.paymentMethod === 'ONLINE') {
+          if (result.payUrl) { window.location.assign(String(result.payUrl)); return; }
+          if (!panelBase || !result.orderNumber || !result.payToken) throw new Error('El pedido se creó, pero no se recibió su referencia de pago. Contacta al negocio antes de volver a intentarlo.');
+          const paymentResponse = await fetch(`${panelBase}/api/dlocalgo/preference`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderNumber: result.orderNumber, payToken: result.payToken }) });
+          const payment = await paymentResponse.json().catch(() => ({}));
+          if (!paymentResponse.ok || !payment.ok || !payment.checkoutUrl) throw new Error(payment.error || 'No se pudo iniciar el checkout de pago. El pedido quedó registrado; no lo envíes nuevamente.');
+          window.location.assign(String(payment.checkoutUrl));
+          return;
+        }
+        pendingRequestId = '';
+        trackClientLead(String(result.orderNumber || ''));
         status.className = 'form-status form-status--success';
         status.textContent = 'Pedido recibido. Te contactaremos para confirmar la entrega.';
         if (result.payToken) window.setTimeout(() => { window.location.href = `/gracias?token=${encodeURIComponent(String(result.payToken))}`; }, 500);
@@ -204,5 +233,34 @@ const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$
         if (submit) submit.disabled = false;
       }
     });
+    function captureTracking() {
+      const params = new URLSearchParams(location.search);
+      const cookie = (name: string) => document.cookie.split('; ').find((part) => part.startsWith(`${name}=`))?.split('=').slice(1).join('=') || '';
+      const sessionKey = `ecomverso-session:${productSlug}`;
+      let sessionId = '';
+      try { sessionId = sessionStorage.getItem(sessionKey) || ''; } catch {}
+      if (!sessionId) {
+        sessionId = globalThis.crypto?.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random().toString(36).slice(2)}`;
+        try { sessionStorage.setItem(sessionKey, sessionId); } catch {}
+      }
+      const values: Record<string, string> = { sessionId, platform: params.get('utm_source') || '', utmSource: params.get('utm_source') || '', utmMedium: params.get('utm_medium') || '', utmCampaign: params.get('utm_campaign') || '', utmId: params.get('utm_id') || '', utmContent: params.get('utm_content') || '', campaignId: params.get('campaign_id') || '', groupId: params.get('adset_id') || '', adId: params.get('ad_id') || '', fbclid: params.get('fbclid') || '', ttclid: params.get('ttclid') || '', fbp: cookie('_fbp'), fbc: cookie('_fbc') };
+      return Object.fromEntries(Object.entries(values).filter(([, value]) => value));
+    }
+    function trackClientLead(orderNumber: string) {
+      if (!orderNumber) return;
+      const eventId = `cod-${orderNumber}`;
+      try { (window as any).fbq?.('track', 'Lead', {}, { eventID: eventId }); } catch {}
+      try { (window as any).ttq?.track('SubmitForm', { event_id: eventId }); } catch {}
+    }
+    fetch(`${panelBase}/api/tracking/config?slug=${encodeURIComponent(productSlug)}`, { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((config) => {
+      if (!config?.ok || config.enabled === false) return;
+      if (config.metaPixelId && !(window as any).fbq) {
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        (window as any).fbq('init', config.metaPixelId); (window as any).fbq('track', 'PageView'); (window as any).fbq('track', 'ViewContent', { content_ids: [productSlug], content_type: 'product', content_name: document.title });
+      }
+      if (config.tiktokPixelId && !(window as any).ttq) {
+        !function(w,d,t){w.TiktokAnalyticsObject=t;var q=w[t]=w[t]||[];q.methods=['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie'];q.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<q.methods.length;i++)q.setAndDefer(q,q.methods[i]);q.load=function(e,n){var i='https://analytics.tiktok.com/i18n/pixel/events.js';q._i=q._i||{};q._i[e]=[];q._i[e]._u=i;q._t=q._t||{};q._t[e]=+new Date;q._o=q._o||{};q._o[e]=n||{};var o=d.createElement('script');o.type='text/javascript';o.async=!0;o.src=i+'?sdkid='+e+'&lib='+t;var a=d.getElementsByTagName('script')[0];a.parentNode.insertBefore(o,a)};q.load(config.tiktokPixelId);q.page();q.track('ViewContent',{content_ids:[productSlug],content_type:'product',description:document.title});}(window,document,'ttq');
+      }
+    }).catch(() => {});
   </script>
 </Layout>

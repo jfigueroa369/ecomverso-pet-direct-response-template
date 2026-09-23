@@ -1,7 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { asset, manifest } from '../config/manifest';
-const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$/, '');
+import { getPanelApiUrl } from '../lib/runtime-config';
+const panelUrl = getPanelApiUrl();
 ---
 <Layout title={manifest.name}>
   <div class="site-shell">

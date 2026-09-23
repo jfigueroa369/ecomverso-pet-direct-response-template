@@ -2,8 +2,9 @@
 import '../styles/global.css';
 import '../styles/mobile-overrides.css';
 import { manifest } from '../config/manifest';
+import { getPanelApiUrl } from '../lib/runtime-config';
 const { title = 'Pet Direct Response' } = Astro.props;
-const trackingPanelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$/, '');
+const trackingPanelUrl = getPanelApiUrl();
 ---
 <!doctype html>
 <html lang="es">

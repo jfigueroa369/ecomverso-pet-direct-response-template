@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { manifest } from '../../config/manifest';
 import { LANDING_CORE_VERSION } from '../../lib/contract';
+import { getOrderToken, getPanelApiUrl } from '../../lib/runtime-config';
 export const prerender = false;
 export const POST: APIRoute = async ({ request }) => {
-  const panelUrl = String(process.env.PUBLIC_PANEL_API_URL || import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$/, '');
-  const token = process.env.ORDER_TOKEN || import.meta.env.ORDER_TOKEN;
+  const panelUrl = getPanelApiUrl();
+  const token = getOrderToken();
   const body = await request.json().catch(() => null);
   if (!body) return Response.json({ ok: false, error: 'Pedido inválido.' }, { status: 400 });
   const required = ['fullName','cedula','phone','department','city','address','barrio'];

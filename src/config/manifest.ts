@@ -17,7 +17,9 @@ export type DirectResponseManifest = {
   gallery: GalleryItem[];
 };
 
-const slug = String(process.env.PUBLIC_PRODUCT_SLUG || import.meta.env.PUBLIC_PRODUCT_SLUG || 'producto-ejemplo').trim();
+import { getProductSlug } from '../lib/runtime-config';
+
+const slug = getProductSlug();
 const cloud = String(process.env.PUBLIC_CLOUDINARY_CLOUD_NAME || import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME || '').trim();
 const folder = String(process.env.PUBLIC_CLOUDINARY_FOLDER || import.meta.env.PUBLIC_CLOUDINARY_FOLDER || 'ecomversity/' + slug + '/pet-direct-response').replace(/^\/+|\/+$/g, '');
 export function asset(publicId: string, localFallback: string): string {

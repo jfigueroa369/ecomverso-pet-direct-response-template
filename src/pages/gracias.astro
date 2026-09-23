@@ -1,7 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { manifest } from '../config/manifest';
-const panelUrl = String(import.meta.env.PUBLIC_PANEL_API_URL || '').replace(/\/$/, '');
+import { getPanelApiUrl } from '../lib/runtime-config';
+const panelUrl = getPanelApiUrl();
 ---
 <Layout title={`Pedido recibido · ${manifest.name}`}>
   <main class="thanks" id="thanks-page" data-panel-url={panelUrl}>

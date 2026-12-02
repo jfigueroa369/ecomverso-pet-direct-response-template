@@ -8,7 +8,7 @@ export const POST: APIRoute = async ({ request }) => {
   const token = getOrderToken();
   const body = await request.json().catch(() => null);
   if (!body) return Response.json({ ok: false, error: 'Pedido inválido.' }, { status: 400 });
-  const required = ['fullName','cedula','phone','department','city','address','barrio'];
+  const required = ['fullName','phone','department','city','address','barrio'];
   if (required.some((key) => !String(body[key] || '').trim())) return Response.json({ ok: false, error: 'Faltan datos obligatorios.' }, { status: 400 });
   if (!panelUrl || !token) return Response.json({ ok: false, error: 'El checkout todavía no está conectado al panel.' }, { status: 503 });
   const quantity = Math.min(10, Math.max(1, Math.floor(Number(body.quantity) || 1)));
@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request }) => {
     items: [{ slug: manifest.slug, quantity, offer: body.offer === 'exit' ? 'exit' : 'standard' }],
     customer: {
       fullName: String(body.fullName).trim(),
-      cedula: String(body.cedula).trim(),
+      ...(String(body.cedula || '').trim() ? { cedula: String(body.cedula).trim() } : {}),
       phone: String(body.phone).trim(),
       department: String(body.department).trim(),
       city: String(body.city).trim(),

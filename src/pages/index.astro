@@ -85,8 +85,7 @@ const panelUrl = getPanelApiUrl();
         <div class="checkout__section-title">📝 Ingresa tus datos</div>
         <label>Celular / WhatsApp<input name="phone" type="tel" required inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="Ej: 3001234567" /><small>📲 Te contactaremos por aquí para confirmar tu pedido.</small></label>
         <label>Nombre y apellido<input name="fullName" required autocomplete="name" placeholder="Ej: Juana Pérez García" /></label>
-        <label><span id="document-label">Documento de identidad</span><input name="cedula" required inputmode="text" maxlength="20" placeholder="Número de documento" /><small>🧾 Lo usamos para identificar y facturar tu pedido.</small></label>
-        <label class="optional">Correo electrónico (opcional)<input name="email" type="email" autocomplete="email" maxlength="160" placeholder="Para enviarte el resumen de tu pedido" /></label>
+        <label class="optional"><span id="document-label">Documento de identidad (opcional)</span><input name="cedula" inputmode="text" maxlength="20" placeholder="Número de documento" /><small>🧾 Solo si necesitas factura.</small></label>
         <div class="checkout__section-title checkout__section-title--sub">📦 ¿A dónde enviamos tu pedido?</div>
         <label>Dirección<input name="address" required minlength="3" autocomplete="street-address" placeholder="Ej: Calle 10 # 5-23, Apto 201" /></label>
         <div class="checkout__field-row"><label>Departamento<select name="department" required><option value="">Selecciona tu departamento</option><option>Antioquia</option><option>Atlántico</option><option>Bogotá D.C.</option><option>Bolívar</option><option>Caldas</option><option>Cundinamarca</option><option>Magdalena</option><option>Meta</option><option>Nariño</option><option>Norte de Santander</option><option>Quindío</option><option>Risaralda</option><option>Santander</option><option>Tolima</option><option>Valle del Cauca</option></select></label><label>Ciudad / Municipio<input name="city" required autocomplete="address-level2" placeholder="Ej: Medellín" /></label></div>
@@ -197,7 +196,6 @@ const panelUrl = getPanelApiUrl();
         fullName: String(data.get('fullName') || '').trim(),
         cedula: String(data.get('cedula') || '').trim(),
         phone: String(data.get('phone') || '').trim(),
-        email: String(data.get('email') || '').trim(),
         department: String(data.get('department') || '').trim(),
         city: String(data.get('city') || '').trim(),
         address: String(data.get('address') || '').trim(),

@@ -92,7 +92,9 @@ const panelUrl = getPanelApiUrl();
         <label>Barrio<input name="barrio" required placeholder="Ej: El Centro" /></label>
         <label class="optional">Notas para el repartidor (opcional)<input name="note" placeholder="Ej: Casa esquinera azul. Llamar antes de llegar." /></label>
         <button class="button button--primary button--full" type="submit"><span data-submit-title>SOLICITAR PEDIDO</span><small data-submit-detail>💵 Pago en EFECTIVO contra entrega</small></button>
-        <img class="checkout__payment" src={asset('banner-pago', '/checkout-assets/banner-pago.webp')} data-fallback="/checkout-assets/banner-pago.webp" alt="Aceptamos todos los medios de pago a nivel nacional" width="1080" height="477" loading="lazy" />
+        <!-- Medios de pago solo con pago anticipado activo en el panel; con solo contraentrega, sello de garantía. -->
+        <img id="trust-pago-img" class="checkout__payment" src={asset('banner-pago', '/checkout-assets/banner-pago.webp')} data-fallback="/checkout-assets/banner-pago.webp" alt="Aceptamos todos los medios de pago a nivel nacional" width="1080" height="477" loading="lazy" hidden />
+        <img id="trust-garantia-img" class="checkout__payment" src={asset('sello-garantia', '/checkout-assets/sello-garantia.webp')} data-fallback="/checkout-assets/sello-garantia.webp" alt="Compra 100% segura · Garantía de satisfacción" width="1080" height="284" loading="lazy" />
         <p class="form-status" role="alert"></p>
       </form>
     </div>
@@ -161,6 +163,10 @@ const panelUrl = getPanelApiUrl();
         liveCurrency = String(data.currency || 'COP').toUpperCase();
         onlineEnabled = data.acceptOnlinePayment === true;
         if (paymentMethodWrap) paymentMethodWrap.hidden = !onlineEnabled;
+        const trustPago = document.getElementById('trust-pago-img');
+        const trustGarantia = document.getElementById('trust-garantia-img');
+        if (trustPago) trustPago.hidden = !onlineEnabled;
+        if (trustGarantia) trustGarantia.hidden = onlineEnabled;
         if (!onlineEnabled && paymentMethodSelect) paymentMethodSelect.value = 'cod';
         const base = Number(data.price ?? data.priceCop);
         if (Number.isFinite(base) && base > 0) livePrices.set(1, base);

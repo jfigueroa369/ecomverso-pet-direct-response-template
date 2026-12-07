@@ -126,3 +126,4 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .checkout__field-row { grid-template-columns: 1fr; gap: .7rem; }
   .checkout__inner { padding-inline: .75rem; }
 }
+.checkout__payment[hidden] { display: none; }

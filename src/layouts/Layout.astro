@@ -36,5 +36,32 @@ const trackingPanelUrl = getPanelApiUrl();
           }).catch(() => {});
       }
     </script>
+    <!-- Proteccion anticopia (disuasiva): bloquea clic derecho, mantener pulsado,
+         arrastrar imagenes, copiar y atajos de guardar/imprimir/ver codigo. Los
+         campos del checkout siguen editables. No es infalible (capturas y
+         DevTools), pero frena el copiado facil. No toca datos ni tracking. -->
+    <script is:inline>
+      (function () {
+        try {
+          var isField = function (t) { return t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]'); };
+          var block = function (e) { if (!isField(e.target)) e.preventDefault(); };
+          document.addEventListener('contextmenu', block, { capture: true });
+          document.addEventListener('dragstart', block, { capture: true });
+          document.addEventListener('copy', block, { capture: true });
+          document.addEventListener('keydown', function (e) {
+            var k = (e.key || '').toLowerCase();
+            var ctrl = e.ctrlKey || e.metaKey;
+            if (k === 'f12' || (ctrl && ['s', 'u', 'p'].indexOf(k) !== -1) || (ctrl && e.shiftKey && ['i', 'j', 'c'].indexOf(k) !== -1)) {
+              e.preventDefault(); e.stopPropagation();
+            }
+          }, { capture: true });
+        } catch (e) {}
+      })();
+    </script>
+    <style is:global>
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+      img, video { -webkit-user-drag: none; -webkit-touch-callout: none; }
+    </style>
   </body>
 </html>

@@ -59,6 +59,9 @@ plantilla.
   Celulares, tablets y robots de anuncios ven la landing. Si el panel no
   responde, la landing se muestra. Es independiente de la anticopia, que
   siempre esta activa.
+- Anticopia: bloque al final de `src/layouts/Layout.astro` (clic derecho,
+  mantener pulsado, arrastrar, copiar y atajos; campos del checkout
+  editables). No lo quites.
 
 ## Contrato: resenas y testimonios del propietario
 

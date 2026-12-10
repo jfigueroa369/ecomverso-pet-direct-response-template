@@ -4,3 +4,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# imagenes IA locales (la version publicada vive en Cloudinary)
+/assets/generated/

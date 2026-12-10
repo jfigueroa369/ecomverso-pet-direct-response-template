@@ -36,6 +36,21 @@ disponibilidad ni proveedor de pagos. Meta/TikTok se cargan desde el perfil de
 tracking que el panel resuelva para el slug, nunca desde IDs fijos en la
 plantilla.
 
+## Imagenes IA (fal.ai via panel)
+
+- Genera las imagenes IA de esta landing con `npm run img` (ver
+  `docs/IMAGENES-IA.md`). El panel usa su clave de fal.ai, sube el resultado a
+  Cloudinary `ecomversity/<slug>/NN-ai-<name>` y registra el costo. Usa la URL
+  completa que devuelve el script (no pasa por `PUBLIC_CLOUDINARY_FOLDER`).
+- No uses la API de OpenAI ni pidas, pegues o guardes API keys en el chat. Si
+  falta `ECOMPANEL_AGENT_TOKEN`, pide al propietario: panel -> Landings ->
+  Trabajar en local -> "Configurar imagenes IA en este equipo".
+- Solo 3 modelos baratos (Z-Image US$0.005, FLUX.2 edit US$0.024, recorte Bria
+  US$0.018); premium y modelos caros bloqueados en el panel. Producto sin fondo
+  = recortar la foto real una vez y reutilizarlo; producto sobre escena =
+  componer en la landing; max 2 intentos por pieza. Meta: menos de US$0.15 por
+  landing.
+
 ## Contrato: resenas y testimonios del propietario
 
 Regla del propietario, obligatoria para cualquier agente (Claude, Codex u otro):

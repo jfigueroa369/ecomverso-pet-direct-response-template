@@ -51,6 +51,15 @@ plantilla.
   componer en la landing; max 2 intentos por pieza. Meta: menos de US$0.15 por
   landing.
 
+## Modo movil
+
+- `src/lib/mobile-only.ts` + `src/middleware.ts`. Si el panel lo activa
+  (Landings -> Acciones -> "Modo movil"), una visita desde PC a `/` recibe solo
+  un aviso "Disponible solo en celular" sin imagenes, scripts ni pixeles.
+  Celulares, tablets y robots de anuncios ven la landing. Si el panel no
+  responde, la landing se muestra. Es independiente de la anticopia, que
+  siempre esta activa.
+
 ## Contrato: resenas y testimonios del propietario
 
 Regla del propietario, obligatoria para cualquier agente (Claude, Codex u otro):
